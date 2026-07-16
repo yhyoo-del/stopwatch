@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>바다 스톱워치</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    overflow: hidden;
+    font-family: 'Segoe UI', 'Malgun Gothic', Arial, sans-serif;
+  }
+
+  /* ---------- Scene (background) ---------- */
+  .scene {
+    position: fixed;
+    inset: 0;
+    background: linear-gradient(to bottom,
+      #86d0f0 0%, #bdeaf7 48%,
+      #3aa0d8 48%, #1f6fa8 80%,
+      #f0d9a8 80%, #ddb877 100%);
+    overflow: hidden;
+  }
+
+  .sun {
+    position: absolute;
+    top: 8%; right: 12%;
+    width: 70px; height: 70px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #fff6cf, #ffe580 60%, #ffd24d);
+    box-shadow: 0 0 40px 14px rgba(255, 224, 130, 0.55);
+  }
+
+  .cloud {
+    position: absolute;
+    background: rgba(255,255,255,0.85);
+    border-radius: 50px;
+    filter: blur(0.5px);
+  }
+  .cloud::before, .cloud::after {
+    content: "";
+    position: absolute;
+    background: inherit;
+    border-radius: 50%;
+  }
+  .cloud1 { width: 90px; height: 26px; top: 14%; left: 10%; }
+  .cloud1::before { width: 46px; height: 46px; top: -22px; left: 8px; }
+  .cloud1::after { width: 34px; height: 34px; top: -16px; left: 44px; }
+  .cloud2 { width: 60px; height: 18px; top: 22%; left: 60%; opacity: 0.8; }
+  .cloud2::before { width: 30px; height: 30px; top: -14px; left: 6px; }
+  .cloud2::after { width: 22px; height: 22px; top: -10px; left: 28px; }
+
+  .wave {
+    position: absolute;
+    left: 0; right: 0;
+    width: 200%;
+    height: 40px;
+    background-repeat: repeat-x;
+    background-size: 400px 40px;
+    opacity: 0.5;
+  }
+  .wave-svg {
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='40'><path d='M0,20 Q50,0 100,20 T200,20 T300,20 T400,20 V40 H0 Z' fill='white' opacity='0.55'/></svg>");
+  }
+  .wave1 { top: 47%; animation: waveMove 5s linear infinite; }
+  .wave2 { top: 52%; height: 26px; background-size: 300px 26px; opacity: 0.35;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='26'><path d='M0,13 Q37,0 75,13 T150,13 T225,13 T300,13 V26 H0 Z' fill='white' opacity='0.5'/></svg>");
+    animation: waveMove 3.2s linear infinite reverse;
+  }
+  .wave3 { top: 78%; height: 18px; background-size: 260px 18px; opacity: 0.6;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='18'><path d='M0,9 Q32,0 65,9 T130,9 T195,9 T260,9 V18 H0 Z' fill='white' opacity='0.7'/></svg>");
+    animation: waveMove 2.4s linear infinite;
+  }
+  @keyframes waveMove {
+    from { transform: translateX(0); }
+    to   { transform: translateX(-50%); }
+  }
+
+  .shell-deco {
+    position: absolute;
+    bottom: 4%;
+    font-size: 22px;
+    opacity: 0.8;
+    filter: drop-shadow(0 1px 1px rgba(0,0,0,0.15));
+  }
+
+  /* ---------- Runner ---------- */
+  .beach-track {
+    position: absolute;
+    left: 4%; right: 4%;
+    bottom: 6%;
+    height: 60px;
+  }
+  .runner-pos {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    will-change: transform;
+  }
+  .runner-bob {
+    font-size: 40px;
+    display: inline-block;
+    transform-origin: bottom center;
+    filter: drop-shadow(0 4px 3px rgba(0,0,0,0.35));
+  }
+  .runner-bob.active {
+    animation: runBob 0.32s ease-in-out infinite;
+  }
+  @keyframes runBob {
+    0%   { transform: translateY(0) rotate(-4deg); }
+    50%  { transform: translateY(-10px) rotate(4deg); }
+    100% { transform: translateY(0) rotate(-4deg); }
+  }
+
+  /* ---------- UI card ---------- */
+  .wrap {
+    position: relative;
+    z-index: 2;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .card {
+    background: rgba(255, 255, 255, 0.28);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.55);
+    border-radius: 26px;
+    padding: 34px 42px 28px;
+    text-align: center;
+    box-shadow: 0 10px 36px rgba(10, 60, 90, 0.25);
+    min-width: 360px;
+  }
+  h1 {
+    margin: 0 0 16px;
+    font-size: 1.05rem;
+    letter-spacing: 3px;
+    color: #0b3d5c;
+    text-transform: uppercase;
+    text-shadow: 0 1px 0 rgba(255,255,255,0.4);
+  }
+  .display {
+    font-variant-numeric: tabular-nums;
+    font-size: 3rem;
+    font-weight: 700;
+    color: #0b3d5c;
+    letter-spacing: 2px;
+    margin-bottom: 26px;
+    text-shadow: 0 2px 6px rgba(255,255,255,0.5);
+  }
+  .ms { font-size: 1.5rem; opacity: 0.7; }
+
+  /* ---------- Seashell buttons ---------- */
+  .buttons {
+    display: flex;
+    gap: 18px;
+    justify-content: center;
+  }
+  .shell-btn {
+    position: relative;
+    width: 100px;
+    height: 88px;
+    border: none;
+    background: transparent;
+    padding: 0;
+    cursor: pointer;
+    filter: drop-shadow(0 6px 6px rgba(0,0,0,0.28));
+    transition: transform 0.12s ease, filter 0.12s ease;
+  }
+  .shell-btn:hover { transform: translateY(-3px); }
+  .shell-btn:active { transform: translateY(2px) scale(0.96); }
+  .shell-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    filter: none;
+    transform: none;
+  }
+  .shell-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .shell-label {
+    position: absolute;
+    left: 0; right: 0;
+    top: 56%;
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: #6b2f1a;
+    text-shadow: 0 1px 0 rgba(255,255,255,0.5);
+  }
+  .shell-start .shell-label { color: #1f5c33; }
+  .shell-stop  .shell-label { color: #7a2020; }
+  .shell-reset .shell-label { color: #1a3f6b; }
+</style>
+</head>
+<body>
+
+<div class="scene">
+  <div class="sun"></div>
+  <div class="cloud cloud1"></div>
+  <div class="cloud cloud2"></div>
+  <div class="wave wave-svg wave1"></div>
+  <div class="wave wave-svg wave2"></div>
+  <div class="wave wave-svg wave3"></div>
+  <div class="shell-deco" style="left:8%;">🐚</div>
+  <div class="shell-deco" style="left:70%; bottom:3%;">🐚</div>
+  <div class="shell-deco" style="left:45%; bottom:8%; font-size:16px;">🐚</div>
+
+  <div class="beach-track" id="beachTrack">
+    <div class="runner-pos" id="runnerPos">
+      <span class="runner-bob" id="runnerBob">🏃</span>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="card">
+    <h1>Ocean Stopwatch</h1>
+    <div class="display">
+      <span id="time">00:00:00</span><span class="ms" id="ms">.00</span>
+    </div>
+    <div class="buttons">
+      <button class="shell-btn shell-start" id="startBtn">
+        <svg class="shell-svg" viewBox="0 0 120 100" xmlns="http://www.w3.org/2000/svg">
+          <path d="M15 85 Q15 8 60 8 Q105 8 105 85 Q96 100 87 85 Q78 100 69 85 Q60 100 51 85 Q42 100 33 85 Q24 100 15 85 Z"
+                fill="#9be3b0" stroke="#4f9c68" stroke-width="2"/>
+          <path d="M60 16 L20 82 M60 16 L40 84 M60 16 L60 85 M60 16 L80 84 M60 16 L100 82"
+                stroke="#4f9c68" stroke-width="1.5" fill="none" opacity="0.55" stroke-linecap="round"/>
+          <ellipse cx="45" cy="28" rx="14" ry="8" fill="#ffffff" opacity="0.35"/>
+        </svg>
+        <span class="shell-label">시작</span>
+      </button>
+
+      <button class="shell-btn shell-stop" id="stopBtn" disabled>
+        <svg class="shell-svg" viewBox="0 0 120 100" xmlns="http://www.w3.org/2000/svg">
+          <path d="M15 85 Q15 8 60 8 Q105 8 105 85 Q96 100 87 85 Q78 100 69 85 Q60 100 51 85 Q42 100 33 85 Q24 100 15 85 Z"
+                fill="#f5a9a0" stroke="#b5473a" stroke-width="2"/>
+          <path d="M60 16 L20 82 M60 16 L40 84 M60 16 L60 85 M60 16 L80 84 M60 16 L100 82"
+                stroke="#b5473a" stroke-width="1.5" fill="none" opacity="0.55" stroke-linecap="round"/>
+          <ellipse cx="45" cy="28" rx="14" ry="8" fill="#ffffff" opacity="0.35"/>
+        </svg>
+        <span class="shell-label">스톱</span>
+      </button>
+
+      <button class="shell-btn shell-reset" id="resetBtn" disabled>
+        <svg class="shell-svg" viewBox="0 0 120 100" xmlns="http://www.w3.org/2000/svg">
+          <path d="M15 85 Q15 8 60 8 Q105 8 105 85 Q96 100 87 85 Q78 100 69 85 Q60 100 51 85 Q42 100 33 85 Q24 100 15 85 Z"
+                fill="#9fc9ee" stroke="#3d6fa5" stroke-width="2"/>
+          <path d="M60 16 L20 82 M60 16 L40 84 M60 16 L60 85 M60 16 L80 84 M60 16 L100 82"
+                stroke="#3d6fa5" stroke-width="1.5" fill="none" opacity="0.55" stroke-linecap="round"/>
+          <ellipse cx="45" cy="28" rx="14" ry="8" fill="#ffffff" opacity="0.35"/>
+        </svg>
+        <span class="shell-label">리셋</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let startTime = 0;
+  let elapsed = 0;
+  let timerId = null;
+  let running = false;
+
+  const timeEl = document.getElementById('time');
+  const msEl = document.getElementById('ms');
+  const startBtn = document.getElementById('startBtn');
+  const stopBtn = document.getElementById('stopBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const beachTrack = document.getElementById('beachTrack');
+  const runnerPos = document.getElementById('runnerPos');
+  const runnerBob = document.getElementById('runnerBob');
+
+  const LAP_MS = 6000; // one full beach run (there & back) per this many ms
+
+  function format(ms) {
+    const totalMs = Math.floor(ms);
+    const hours = Math.floor(totalMs / 3600000);
+    const minutes = Math.floor((totalMs % 3600000) / 60000);
+    const seconds = Math.floor((totalMs % 60000) / 1000);
+    const centis = Math.floor((totalMs % 1000) / 10);
+    const pad = (n, l = 2) => String(n).padStart(l, '0');
+    return {
+      main: `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`,
+      ms: `.${pad(centis)}`
+    };
+  }
+
+  function updateRunner(current) {
+    const trackWidth = Math.max(beachTrack.clientWidth - 44, 0);
+    const t = current % (LAP_MS * 2);
+    const half = t < LAP_MS;
+    const progress = half ? t / LAP_MS : 2 - t / LAP_MS;
+    const x = progress * trackWidth;
+    const dir = half ? 1 : -1;
+    runnerPos.style.transform = `translateX(${x}px) scaleX(${dir})`;
+  }
+
+  function render() {
+    const current = running ? elapsed + (performance.now() - startTime) : elapsed;
+    const { main, ms } = format(current);
+    timeEl.textContent = main;
+    msEl.textContent = ms;
+    updateRunner(current);
+  }
+
+  function start() {
+    if (running) return;
+    running = true;
+    startTime = performance.now();
+    timerId = setInterval(render, 10);
+    runnerBob.classList.add('active');
+    startBtn.disabled = true;
+    stopBtn.disabled = false;
+    resetBtn.disabled = false;
+  }
+
+  function stop() {
+    if (!running) return;
+    running = false;
+    elapsed += performance.now() - startTime;
+    clearInterval(timerId);
+    render();
+    runnerBob.classList.remove('active');
+    startBtn.disabled = false;
+    stopBtn.disabled = true;
+  }
+
+  function reset() {
+    running = false;
+    clearInterval(timerId);
+    elapsed = 0;
+    render();
+    runnerBob.classList.remove('active');
+    startBtn.disabled = false;
+    stopBtn.disabled = true;
+    resetBtn.disabled = true;
+  }
+
+  startBtn.addEventListener('click', start);
+  stopBtn.addEventListener('click', stop);
+  resetBtn.addEventListener('click', reset);
+  window.addEventListener('resize', render);
+
+  render();
+</script>
+</body>
+</html>
